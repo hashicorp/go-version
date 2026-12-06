@@ -168,7 +168,7 @@ func Must(v *Version, err error) *Version {
 // GreaterThan, GreaterThanOrEqual or LessThanOrEqual methods.
 func (v *Version) Compare(other *Version) int {
 	// A quick, efficient equality check
-	if v.String() == other.String() {
+	if v.original != "" && v.original == other.original {
 		return 0
 	}
 
@@ -189,8 +189,8 @@ func (v *Version) Compare(other *Version) int {
 		return comparePrereleases(preSelf, preOther)
 	}
 
-	segmentsSelf := v.Segments64()
-	segmentsOther := other.Segments64()
+	segmentsSelf := v.segments
+	segmentsOther := other.segments
 	// Get the highest specificity (hS), or if they're equal, just use segmentSelf length
 	lenSelf := len(segmentsSelf)
 	lenOther := len(segmentsOther)
@@ -235,8 +235,8 @@ func (v *Version) Compare(other *Version) int {
 }
 
 func (v *Version) equalSegments(other *Version) bool {
-	segmentsSelf := v.Segments64()
-	segmentsOther := other.Segments64()
+	segmentsSelf := v.segments
+	segmentsOther := other.segments
 
 	if len(segmentsSelf) != len(segmentsOther) {
 		return false
@@ -335,32 +335,28 @@ func comparePrereleases(v string, other string) int {
 		return 0
 	}
 
-	// split both pre releases for analyse their parts
-	selfPreReleaseMeta := strings.Split(v, ".")
-	otherPreReleaseMeta := strings.Split(other, ".")
-
-	selfPreReleaseLen := len(selfPreReleaseMeta)
-	otherPreReleaseLen := len(otherPreReleaseMeta)
-
-	biggestLen := otherPreReleaseLen
-	if selfPreReleaseLen > otherPreReleaseLen {
-		biggestLen = selfPreReleaseLen
-	}
+	selfRest := v
+	otherRest := other
 
 	// loop for parts to find the first difference
-	for i := 0; i < biggestLen; i = i + 1 {
-		partSelfPre := ""
-		if i < selfPreReleaseLen {
-			partSelfPre = selfPreReleaseMeta[i]
+	for selfRest != "" || otherRest != "" {
+		partSelfPre := selfRest
+		if i := strings.IndexByte(selfRest, '.'); i >= 0 {
+			partSelfPre = selfRest[:i]
+			selfRest = selfRest[i+1:]
+		} else {
+			selfRest = ""
 		}
 
-		partOtherPre := ""
-		if i < otherPreReleaseLen {
-			partOtherPre = otherPreReleaseMeta[i]
+		partOtherPre := otherRest
+		if i := strings.IndexByte(otherRest, '.'); i >= 0 {
+			partOtherPre = otherRest[:i]
+			otherRest = otherRest[i+1:]
+		} else {
+			otherRest = ""
 		}
 
 		compare := comparePart(partSelfPre, partOtherPre)
-		// if parts are equals, continue the loop
 		if compare != 0 {
 			return compare
 		}

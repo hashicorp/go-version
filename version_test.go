@@ -202,6 +202,74 @@ func TestVersionCompare(t *testing.T) {
 	}
 }
 
+func TestCompareEqualOriginals(t *testing.T) {
+	cases := []struct {
+		v1       string
+		v2       string
+		expected int
+	}{
+		{"1.2.3", "1.2.3", 0},
+		{"1.0", "1.0.0", 0},
+		{"v1.2.3", "1.2.3", 0},
+		{"1.04.0", "1.4.0", 0},
+		{"1.2.3+a", "1.2.3+b", 0},
+		{"1.2.3", "1.2.3-alpha", 1},
+		{"1.2.3-alpha", "1.2.3", -1},
+		{"1.2.3.4", "1.2.3", 1},
+		{"1.2.3", "1.2.3.4", -1},
+	}
+
+	for _, tc := range cases {
+		v1 := Must(NewVersion(tc.v1))
+		v2 := Must(NewVersion(tc.v2))
+
+		if actual := v1.Compare(v2); actual != tc.expected {
+			t.Errorf(
+				"%s <=> %s\nexpected: %d\nactual: %d",
+				tc.v1, tc.v2,
+				tc.expected, actual)
+		}
+	}
+
+	v := Must(NewVersion("1.2.3"))
+	if actual := v.Compare(v); actual != 0 {
+		t.Errorf("self compare\nexpected: %d\nactual: %d", 0, actual)
+	}
+
+	zero := &Version{}
+	if actual := zero.Compare(Must(NewVersion("0.0.0"))); actual != 0 {
+		t.Errorf("zero value <=> 0.0.0\nexpected: %d\nactual: %d", 0, actual)
+	}
+	if actual := zero.Compare(&Version{}); actual != 0 {
+		t.Errorf("zero value <=> zero value\nexpected: %d\nactual: %d", 0, actual)
+	}
+}
+
+func TestCompareDoesNotAllocate(t *testing.T) {
+	pairs := [][2]string{
+		{"1.2.3", "1.2.3"},
+		{"1.2.3", "1.2.4"},
+		{"1.0", "1.0.0"},
+		{"v1.2.3", "1.2.3"},
+		{"1.2.3-rc1+meta", "1.2.3-rc1+meta"},
+		{"1.2.3", "1.2.3.4"},
+		{"1.2.3-alpha", "1.2.3-beta"},
+	}
+
+	for _, pair := range pairs {
+		a := Must(NewVersion(pair[0]))
+		b := Must(NewVersion(pair[1]))
+		want := a.Compare(b)
+		var got int
+		if allocs := testing.AllocsPerRun(100, func() { got += a.Compare(b) }); allocs != 0 {
+			t.Errorf("Compare(%q, %q) allocated %v times per run, want 0", pair[0], pair[1], allocs)
+		}
+		if (want == 0 && got != 0) || (want < 0 && got >= 0) || (want > 0 && got <= 0) {
+			t.Errorf("Compare(%q, %q) summed to %d, want the sign of %d", pair[0], pair[1], got, want)
+		}
+	}
+}
+
 func TestVersionCompareWithPrefix(t *testing.T) {
 	cases := []struct {
 		v1       string
