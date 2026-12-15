@@ -187,6 +187,34 @@ func TestConstraintEqual(t *testing.T) {
 	}
 }
 
+func TestConstraintEqualsNil(t *testing.T) {
+	cs, err := NewConstraint(">= 1.0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := cs[0]
+	var nilConstraint *Constraint
+
+	if c.Equals(nil) {
+		t.Error("non-nil constraint should not equal nil")
+	}
+	if nilConstraint.Equals(c) {
+		t.Error("nil constraint should not equal non-nil")
+	}
+	if !nilConstraint.Equals(nil) {
+		t.Error("nil constraint should equal nil")
+	}
+	if cs.Equals(Constraints{nil}) {
+		t.Error("constraints with a value should not equal constraints with nil")
+	}
+	if !(Constraints{nil}).Equals(Constraints{nil}) {
+		t.Error("constraints with nil should equal constraints with nil")
+	}
+	if !(Constraints{nil, c}).Equals(Constraints{c, nil}) {
+		t.Error("nil entries should sort consistently for equality")
+	}
+}
+
 func TestConstraint_sort(t *testing.T) {
 	cases := []struct {
 		constraint          string

@@ -38,6 +38,9 @@ type Constraint struct {
 }
 
 func (c *Constraint) Equals(con *Constraint) bool {
+	if c == nil || con == nil {
+		return c == con
+	}
 	return c.op == con.op && c.check.Equal(con.check)
 }
 
@@ -127,6 +130,9 @@ func (cs Constraints) Len() int {
 }
 
 func (cs Constraints) Less(i, j int) bool {
+	if cs[i] == nil || cs[j] == nil {
+		return cs[i] == nil && cs[j] != nil
+	}
 	if cs[i].op < cs[j].op {
 		return true
 	}
