@@ -86,6 +86,30 @@ for i, raw := range versionsRaw {
 sort.Sort(version.Collection(versions))
 ```
 
+## Comparison with Standard Library `go/version`
+
+Go 1.22 introduced the standard library [`go/version`](https://pkg.go.dev/go/version)
+package, which serves a narrower purpose than `hashicorp/go-version`:
+
+- **Standard library `go/version`** only validates and compares Go toolchain and
+  language version strings prefixed with `"go"` (such as `"go1.22.0"`,
+  `"go1.21rc1"`, or `"go1.20"`) via `IsValid`, `Compare`, and `Lang`. Non-Go
+  version strings such as `"1.2.3"` or `"v1.2.3"` are treated as invalid. If you
+  only need to check or compare Go toolchain versions, the standard library
+  package is usually sufficient without adding a dependency.
+- **`hashicorp/go-version`** is designed for general application and package
+  versioning, including:
+  - Parsing SemVer and multi-segment versions (for example `1.2.3`, `v1.2`,
+    `1.2.3.4`, prereleases, and build metadata), as well as custom release
+    prefixes via `WithPrefix`.
+  - Parsing and evaluating version constraint expressions (`=`, `!=`, `>`,
+    `>=`, `<`, `<=`, and pessimistic `~>` constraints).
+  - Sorting version collections (`version.Collection`) and inspecting parsed
+    components (`Segments`, `Segments64`, `Core`, `Prerelease`, `Metadata`,
+    `Original`, and `Prefix`).
+  - Standard serialization interfaces (`encoding.TextMarshaler`,
+    `encoding.TextUnmarshaler`, `sql.Scanner`, and `driver.Valuer`).
+
 ## Issues and Contributing
 
 If you find an issue with this library, please report an issue. If you'd
